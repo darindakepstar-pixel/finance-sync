@@ -274,12 +274,11 @@
       color: var(--text-muted);
     }
 
-    .lang-cn { display: none; }
-    body.lang-cn .lang-ru { display: none; }
-    body.lang-cn .lang-cn { display: inline; }
-    body.lang-cn .lang-cn-block { display: block; }
-    body.lang-cn .lang-ru-block { display: none; }
-    .lang-cn-block { display: none; }
+    .lang-cn { display: none !important; }
+    body.lang-cn .lang-ru { display: none !important; }
+    body.lang-cn .lang-cn { display: inline !important; }
+    body.lang-cn span.lang-cn { display: inline !important; }
+    body.lang-cn div.lang-cn { display: block !important; }
 
     .footer {
       text-align: center;
@@ -929,14 +928,29 @@
 
   <script>
     function setLang(lang) {
-      document.body.classList.toggle('lang-cn', lang === 'cn');
-      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
-      document.getElementById('btn-cn').classList.toggle('active', lang === 'cn');
-      localStorage.setItem('fs-lang', lang);
+      try {
+        if (lang === 'cn') {
+          document.body.classList.add('lang-cn');
+        } else {
+          document.body.classList.remove('lang-cn');
+          lang = 'ru';
+        }
+        var btnRu = document.getElementById('btn-ru');
+        var btnCn = document.getElementById('btn-cn');
+        if (btnRu) btnRu.classList.toggle('active', lang === 'ru');
+        if (btnCn) btnCn.classList.toggle('active', lang === 'cn');
+        try { localStorage.setItem('fs-lang', lang); } catch (e) {}
+      } catch (e) {
+        console.error(e);
+      }
     }
-    // restore
-    const saved = localStorage.getItem('fs-lang');
-    if (saved === 'cn') setLang('cn');
+    try {
+      var saved = localStorage.getItem('fs-lang');
+      if (saved === 'cn') setLang('cn');
+      else setLang('ru');
+    } catch (e) {
+      setLang('ru');
+    }
   </script>
 </body>
 </html>
