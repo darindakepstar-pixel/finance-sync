@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Sync — Сверка / 对账</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --text-muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.12);
+      --orange: #f59e0b;
+      --orange-soft: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.12);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-weight: 700;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .lang-toggle {
+      display: flex;
+      background: var(--surface2);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .lang-toggle button {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 14px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .lang-toggle button.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+    }
+
+    .header-block {
+      margin-bottom: 28px;
+    }
+
+    .header-block h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .header-block .meta {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .alert {
+      background: var(--orange-soft);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      color: #fbbf24;
+    }
+
+    .alert.info {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .kpi .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi .value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .kpi .sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .kpi.highlight {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .kpi.warning {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface2);
+    }
+
+    .section-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .section-header .total {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .section-body {
+      padding: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 18px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+
+    td {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr.highlight td {
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    tr.warning td {
+      background: var(--orange-soft);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.88rem;
+    }
+
+    .source {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .source a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .detail {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .note {
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      background: rgba(0,0,0,0.15);
+    }
+
+    .docs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .doc-tag {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .lang-cn { display: none; }
+    body.lang-cn .lang-ru { display: none; }
+    body.lang-cn .lang-cn { display: inline; }
+    body.lang-cn .lang-cn-block { display: block; }
+    body.lang-cn .lang-ru-block { display: none; }
+    .lang-cn-block { display: none; }
+
+    .footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+      td, th { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo">
+      <span>◆</span> Finance Sync
+    </div>
+    <div class="lang-toggle">
+      <button id="btn-ru" class="active" onclick="setLang('ru')">RU</button>
+      <button id="btn-cn" onclick="setLang('cn')">中文</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="header-block">
+      <h1>
+        <span class="lang-ru">Сверка на 31.10.2026</span>
+        <span class="lang-cn">对账单 截至 2026-10-31</span>
+      </h1>
+      <div class="meta">
+        <span class="lang-ru">Амма + Ичэн · Курс 1 USD = {{ rate }} CNY · Прототип</span>
+        <span class="lang-cn">阿妈 + 易橙 · 汇率 1美元 = {{ rate }} 人民币 · 原型</span>
+      </div>
+    </div>
+
+    <!-- Alerts -->
+    <div class="alerts">
+      {% for msg in messages %}
+      <div class="alert {% if loop.index == 1 %}info{% endif %}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+
+    <!-- KPI -->
+    <div class="kpi-row">
+      <div class="kpi highlight">
+        <div class="label">
+          <span class="lang-ru">Отправлено</span>
+          <span class="lang-cn">已汇入</span>
+        </div>
+        <div class="value">${{ "{:,.0f}".format(inflows.total_usd) }}</div>
+        <div class="sub">¥{{ "{:,.0f}".format(inflows.total_cny) }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">
+          <span class="lang-ru">Расходы всего</span>
+          <span class="lang-cn">全部支出</span>
+        </div>
+        <div class="value">${{ "{:,.0f}".format( (expenses_amma.total_usd + expenses_yicheng.total_usd) ) }}</div>
+        <div class="sub">¥{{ "{:,.0f}".format(expenses_amma.total_cny + expenses_yicheng.total_cny) }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">
+          <span class="lang-ru">Деньги на счетах</span>
+          <span class="lang-cn">账面存款</span>
+        </div>
+        <div class="value">${{ "{:,.0f}".format(cash.total_usd) }}</div>
+        <div class="sub">¥{{ "{:,.0f}".format(cash.total_cny) }}</div>
+      </div>
+      <div class="kpi warning">
+        <div class="label">
+          <span class="lang-ru">Авансы клиентов</span>
+          <span class="lang-cn">客户预收款</span>
+        </div>
+        <div class="value">${{ "{:,.0f}".format(advances_usd) }}</div>
+        <div class="sub">¥{{ "{:,.0f}".format(advances_cny) }}</div>
+      </div>
+    </div>
+
+    <!-- Inflows -->
+    {% macro render_block(block) %}
+    <div class="section">
+      <div class="section-header">
+        <h2>
+          <span class="lang-ru">{{ block.title_ru }}</span>
+          <span class="lang-cn">{{ block.title_cn }}</span>
+        </h2>
+        <div class="total">
+          ${{ "{:,.2f}".format(block.total_usd) }}
+          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
+            / ¥{{ "{:,.2f}".format(block.total_cny) }}
+          </span>
+        </div>
+      </div>
+      <div class="section-body">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                <span class="lang-ru">Статья</span>
+                <span class="lang-cn">项目</span>
+              </th>
+              <th class="num">USD</th>
+              <th class="num">CNY</th>
+              <th>
+                <span class="lang-ru">Источник</span>
+                <span class="lang-cn">来源</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in block.lines %}
+            <tr class="{% if line.get('highlight') %}highlight{% endif %} {% if line.get('warning') %}warning{% endif %}">
+              <td>
+                <span class="lang-ru">{{ line.label_ru }}</span>
+                <span class="lang-cn">{{ line.label_cn }}</span>
+                {% if line.get('detail_ru') %}
+                <div class="detail">
+                  <span class="lang-ru">{{ line.detail_ru }}</span>
+                  <span class="lang-cn">{{ line.get('detail_cn', '') }}</span>
+                </div>
+                {% endif %}
+              </td>
+              <td class="num">${{ "{:,.2f}".format(line.usd) }}</td>
+              <td class="num">¥{{ "{:,.2f}".format(line.cny) }}</td>
+              <td class="source">{{ line.get('source', '') }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if block.note_ru %}
+        <div class="note">
+          <span class="lang-ru">{{ block.note_ru }}</span>
+          <span class="lang-cn">{{ block.note_cn }}</span>
+          {% if block.source_docs %}
+          <div class="docs">
+            {% for doc in block.source_docs %}
+            <span class="doc-tag">📄 {{ doc }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endmacro %}
+
+    {{ render_block(inflows) }}
+    {{ render_block(expenses_yicheng) }}
+    {{ render_block(expenses_amma) }}
+    {{ render_block(non_cash) }}
+    {{ render_block(cash) }}
+    {{ render_block(summary) }}
+
+    <div class="footer">
+      Finance Sync · Prototype · 
+      <span class="lang-ru">Данные из ОСВ и балансов на 31.10.2026</span>
+      <span class="lang-cn">数据来自2026年10月31日科目余额表与资产负债表</span>
+    </div>
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.body.classList.toggle('lang-cn', lang === 'cn');
+      document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+      document.getElementById('btn-cn').classList.toggle('active', lang === 'cn');
+      localStorage.setItem('fs-lang', lang);
+    }
+    // restore
+    const saved = localStorage.getItem('fs-lang');
+    if (saved === 'cn') setLang('cn');
+  </script>
+</body>
+</html>
