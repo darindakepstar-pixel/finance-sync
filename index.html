@@ -3,952 +3,600 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Finance Sync — Сверка / 对账</title>
+  <title>Finance Sync — Амма / 财务</title>
   <style>
     :root {
       --bg: #0f1419;
-      --surface: #1a2332;
-      --surface2: #243044;
+      --card: #1a2332;
+      --card2: #243044;
       --border: #2d3a4f;
       --text: #e7ecf3;
-      --text-muted: #8b9bb4;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.15);
+      --muted: #8b9bb4;
+      --blue: #3b82f6;
       --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.12);
       --orange: #f59e0b;
-      --orange-soft: rgba(245, 158, 11, 0.12);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.12);
-      --radius: 12px;
+      --input: #0d1219;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
       min-height: 100vh;
+      padding-bottom: 48px;
     }
-
-    .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 100;
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20; gap: 10px; flex-wrap: wrap;
     }
-
-    .logo {
-      font-weight: 700;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .logo { font-weight: 700; font-size: 1.05rem; }
+    .logo span { color: var(--blue); }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .tabs {
+      display: flex; background: var(--card2); border-radius: 8px; overflow: hidden;
     }
-
-    .logo span { color: var(--accent); }
-
-    .lang-toggle {
-      display: flex;
-      background: var(--surface2);
-      border-radius: 8px;
-      overflow: hidden;
+    .tabs button {
+      border: none; background: none; color: var(--muted);
+      padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+      font-family: inherit;
     }
-
-    .lang-toggle button {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      padding: 6px 14px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
+    .tabs button.active { background: var(--blue); color: #fff; }
+    .lang-btn { display: flex; background: var(--card2); border-radius: 8px; overflow: hidden; }
+    .lang-btn button {
+      border: none; background: none; color: var(--muted);
+      padding: 6px 12px; font-weight: 600; cursor: pointer; font-size: 0.85rem;
+      font-family: inherit;
     }
+    .lang-btn button.active { background: var(--blue); color: #fff; }
 
-    .lang-toggle button.active {
-      background: var(--accent);
-      color: white;
+    .wrap { max-width: 820px; margin: 0 auto; padding: 20px 14px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Language */
+    body:not(.show-cn) .cn { display: none !important; }
+    body.show-cn .ru { display: none !important; }
+
+    h1 { font-size: 1.35rem; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+
+    .big-row {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 24px;
     }
-
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 24px 16px 60px;
+    @media (max-width: 600px) { .big-row { grid-template-columns: 1fr; } }
+    .big {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px 16px; text-align: center;
     }
+    .big.in { border-color: var(--blue); background: rgba(59,130,246,0.12); }
+    .big.out { border-color: var(--orange); background: rgba(245,158,11,0.1); }
+    .big.left { border-color: var(--green); background: rgba(34,197,94,0.1); }
+    .big-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .big-num { font-size: 1.55rem; font-weight: 700; }
+    .big-sub { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
 
-    .header-block {
-      margin-bottom: 28px;
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 14px; overflow: hidden;
     }
-
-    .header-block h1 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      margin-bottom: 6px;
+    .card-title, .card-h {
+      padding: 12px 16px; background: var(--card2); border-bottom: 1px solid var(--border);
+      font-weight: 600; font-size: 0.95rem;
+      display: flex; justify-content: space-between; align-items: center;
     }
-
-    .header-block .meta {
-      color: var(--text-muted);
-      font-size: 0.9rem;
+    .card-title .sum { font-weight: 700; }
+    .lines { padding: 4px 0; }
+    .line {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 0.92rem;
     }
-
-    .alerts {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 28px;
+    .line:last-child { border-bottom: none; }
+    .line-val {
+      font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace;
+      font-size: 0.88rem; text-align: right; white-space: nowrap;
     }
-
-    .alert {
-      background: var(--orange-soft);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      font-size: 0.9rem;
-      color: #fbbf24;
-    }
-
-    .alert.info {
-      background: var(--accent-soft);
-      border-color: rgba(59, 130, 246, 0.3);
-      color: #93c5fd;
-    }
-
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 14px;
-      margin-bottom: 32px;
-    }
-
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-    }
-
-    .kpi .label {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-    }
-
-    .kpi .value {
-      font-size: 1.4rem;
-      font-weight: 700;
-    }
-
-    .kpi .sub {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .kpi.highlight {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .kpi.warning {
-      border-color: var(--orange);
-      background: var(--orange-soft);
-    }
-
-    .section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      margin-bottom: 20px;
-      overflow: hidden;
-    }
-
-    .section-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--surface2);
-    }
-
-    .section-header h2 {
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .section-header .total {
-      font-weight: 700;
-      font-size: 0.95rem;
-    }
-
-    .section-body {
-      padding: 0;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th {
-      text-align: left;
-      padding: 10px 18px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border-bottom: 1px solid var(--border);
-      font-weight: 600;
-    }
-
-    td {
-      padding: 12px 18px;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.9rem;
-    }
-
-    tr:last-child td { border-bottom: none; }
-
-    tr.highlight td {
-      background: var(--accent-soft);
-      font-weight: 600;
-    }
-
-    tr.warning td {
-      background: var(--orange-soft);
-    }
-
-    .num {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      font-family: "SF Mono", "Fira Code", monospace;
-      font-size: 0.88rem;
-    }
-
-    .source {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    .source a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-
-    .detail {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
+    .line-val small { color: var(--muted); font-size: 0.8rem; }
     .note {
-      padding: 12px 18px;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      border-top: 1px solid var(--border);
-      background: rgba(0,0,0,0.15);
+      margin: 18px 0 8px; padding: 14px 16px;
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35);
+      border-radius: 12px; font-size: 0.9rem; color: #fbbf24;
     }
+    .note strong { color: #fcd34d; }
+    .footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 28px; }
 
-    .docs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
+    /* Shipment form */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    .field {
+      padding: 10px 14px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border);
     }
-
-    .doc-tag {
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 2px 8px;
-      font-size: 0.75rem;
-      color: var(--text-muted);
+    .field:nth-child(2n) { border-right: none; }
+    .field.full { grid-column: 1 / -1; border-right: none; }
+    .label {
+      font-size: 0.75rem; color: var(--muted); margin-bottom: 4px;
+      text-transform: uppercase; letter-spacing: 0.03em;
     }
-
-    /* Language toggle — reliable */
-    body:not(.lang-cn) .lang-cn { display: none !important; }
-    body.lang-cn .lang-ru { display: none !important; }
-
-    .footer {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      margin-top: 40px;
-      padding-top: 20px;
-      border-top: 1px solid var(--border);
+    input, select, textarea {
+      width: 100%; background: var(--input); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); padding: 8px 10px;
+      font-size: 0.95rem; font-family: inherit;
     }
-
-    @media (max-width: 640px) {
-      .kpi-row { grid-template-columns: 1fr 1fr; }
-      td, th { padding: 10px 12px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); }
+    textarea { min-height: 64px; resize: vertical; }
+    .row-cost {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 14px; border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .row-cost:last-child { border-bottom: none; }
+    .row-cost .name { flex: 1; font-size: 0.9rem; }
+    .row-cost input { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
+    .row-cost .cur { width: 70px; flex-shrink: 0; }
+    .total-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.35); border-radius: 12px;
+      margin-top: 8px; font-weight: 700; font-size: 1.05rem;
+    }
+    .total-bar span:last-child { color: #93c5fd; }
+    .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 18px;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+    .btn-print { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
+    .hint {
+      margin-top: 16px; padding: 12px 14px;
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3);
+      border-radius: 10px; font-size: 0.85rem; color: #fbbf24;
+    }
+    @media print {
+      .top, .actions, .hint, .tabs, .lang-btn { display: none !important; }
+      body { background: #fff; color: #111; }
+      .card { border-color: #ccc; break-inside: avoid; }
+      input, select, textarea { border: none; border-bottom: 1px solid #ddd; background: transparent; color: #111; }
     }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="logo">
-      <span>◆</span> Finance Sync
-    </div>
-    <div class="lang-toggle">
-      <button id="btn-ru" class="active" onclick="setLang('ru')">RU</button>
-      <button id="btn-cn" onclick="setLang('cn')">中文</button>
+  <div class="top">
+    <div class="logo"><span>◆</span> Finance Sync</div>
+    <div class="top-right">
+      <div class="tabs">
+        <button type="button" id="tab-summary" class="active" onclick="showTab('summary')">
+          <span class="ru">Сводка</span><span class="cn">汇总</span>
+        </button>
+        <button type="button" id="tab-shipment" onclick="showTab('shipment')">
+          <span class="ru">1 рейс</span><span class="cn">单车</span>
+        </button>
+      </div>
+      <div class="lang-btn">
+        <button type="button" id="b-ru" class="active" onclick="setLang('ru')">RU</button>
+        <button type="button" id="b-cn" onclick="setLang('cn')">中文</button>
+      </div>
     </div>
   </div>
 
-  <div class="container">
-    <div style="text-align:center;margin-bottom:16px">
-      <a href="boss.html" style="color:#3b82f6;text-decoration:none;font-size:0.9rem">
-        <span class="lang-ru">→ Простая сводка для руководства</span>
-        <span class="lang-cn">→ 给管理层的简明版</span>
-      </a>
-    </div>
-    <div class="header-block">
+  <div class="wrap">
+    <!-- ========== SUMMARY TAB ========== -->
+    <div id="panel-summary" class="panel active">
       <h1>
-        <span class="lang-ru">Сверка на 31.10.2026</span>
-        <span class="lang-cn">对账单 截至 2026-10-31</span>
+        <span class="ru">Куда ушли деньги — просто</span>
+        <span class="cn">钱花在哪里 — 简明版</span>
       </h1>
-      <div class="meta">
-        <span class="lang-ru">Амма + Ичэн · Курс 1 USD = 6.7 CNY · Прототип</span>
-        <span class="lang-cn">阿妈 + 易橙 · 汇率 1美元 = 6.7 人民币 · 原型</span>
+      <div class="sub">
+        <span class="ru">Амма + Ичэн · на 31.10.2026 · курс 1$ = 6,7 ¥</span>
+        <span class="cn">阿妈 + 易橙 · 截至2026-10-31 · 汇率 1美元=6.7元</span>
       </div>
-    </div>
 
-    <!-- Alerts -->
-    <div class="alerts">
-      
-      <div class="alert info">Курс в сверке: 1 USD = 6.7 CNY. Реальный банковский курс в октябре ≈ 6.92.</div>
-      
-      <div class="alert ">Авансы клиентов Амма на 31.10: ¥3,317,245.61 — товар ещё не отгружен.</div>
-      
-      <div class="alert ">Деньги на счетах (Амма+Ичэн): ¥1,060,774.50 ≈ $158,324.55</div>
-      
-      <div class="alert ">Часть переводов Sunflower проходит в учёте как авансы покупателей, а не как вклад.</div>
-      
-    </div>
+      <div class="big-row">
+        <div class="big in">
+          <div class="big-label"><span class="ru">Вложили</span><span class="cn">已投入</span></div>
+          <div class="big-num">$3 007 188</div>
+          <div class="big-sub">¥20 148 163</div>
+        </div>
+        <div class="big out">
+          <div class="big-label"><span class="ru">Потратили</span><span class="cn">已支出</span></div>
+          <div class="big-num">$2 254 842</div>
+          <div class="big-sub">¥15 107 442</div>
+        </div>
+        <div class="big left">
+          <div class="big-label"><span class="ru">Деньги на счетах</span><span class="cn">账户余额</span></div>
+          <div class="big-num">$158 325</div>
+          <div class="big-sub">¥1 060 775</div>
+        </div>
+      </div>
 
-    <!-- KPI -->
-    <div class="kpi-row">
-      <div class="kpi highlight">
-        <div class="label">
-          <span class="lang-ru">Отправлено</span>
-          <span class="lang-cn">已汇入</span>
+      <div class="card">
+        <div class="card-title">
+          <span><span class="ru">1. Товар (закупка)</span><span class="cn">1. 货款（采购）</span></span>
+          <span class="sum">~$1 850 000</span>
         </div>
-        <div class="value">$3,007,188</div>
-        <div class="sub">¥20,148,163</div>
-      </div>
-      <div class="kpi">
-        <div class="label">
-          <span class="lang-ru">Расходы всего</span>
-          <span class="lang-cn">全部支出</span>
-        </div>
-        <div class="value">$2,254,842</div>
-        <div class="sub">¥15,107,443</div>
-      </div>
-      <div class="kpi">
-        <div class="label">
-          <span class="lang-ru">Деньги на счетах</span>
-          <span class="lang-cn">账面存款</span>
-        </div>
-        <div class="value">$158,325</div>
-        <div class="sub">¥1,060,774</div>
-      </div>
-      <div class="kpi warning">
-        <div class="label">
-          <span class="lang-ru">Авансы клиентов</span>
-          <span class="lang-cn">客户预收款</span>
-        </div>
-        <div class="value">$495,111</div>
-        <div class="sub">¥3,317,246</div>
-      </div>
-    </div>
-
-    <!-- Inflows -->
-    
-
-    
-    <div class="section">
-      <div class="section-header">
-        <h2>
-          <span class="lang-ru">Поступления в Китай (взносы + переводы)</span>
-          <span class="lang-cn">汇入中国（出资 + 转账）</span>
-        </h2>
-        <div class="total">
-          $3,007,188.46
-          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
-            / ¥20,148,162.66
-          </span>
-        </div>
-      </div>
-      <div class="section-body">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <span class="lang-ru">Статья</span>
-                <span class="lang-cn">项目</span>
-              </th>
-              <th class="num">USD</th>
-              <th class="num">CNY</th>
-              <th>
-                <span class="lang-ru">Источник</span>
-                <span class="lang-cn">来源</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Наличные взносы (от учредителей)</span>
-                <span class="lang-cn">现金出资（股东）</span>
-                
-              </td>
-              <td class="num">$473,870.00</td>
-              <td class="num">¥3,174,929.00</td>
-              <td class="source">Взносы / 出资明细</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Безналичные переводы (USD)</span>
-                <span class="lang-cn">银行转账（美元）</span>
-                
-              </td>
-              <td class="num">$2,269,219.35</td>
-              <td class="num">¥15,203,769.65</td>
-              <td class="source">Взносы / 出资明细</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Безналичные переводы (CNY → USD)</span>
-                <span class="lang-cn">银行转账（人民币折美元）</span>
-                
-              </td>
-              <td class="num">$264,099.11</td>
-              <td class="num">¥1,769,464.02</td>
-              <td class="source">Взносы / 出资明细</td>
-            </tr>
-            
-          </tbody>
-        </table>
-        
-        <div class="note">
-          <span class="lang-ru">Курс пересчёта: 1 USD = 6.7 CNY</span>
-          <span class="lang-cn">换算汇率：1美元 = 6.7 人民币</span>
-          
-          <div class="docs">
-            
-            <span class="doc-tag">📄 Взносы 现金和非现金支付的投资</span>
-            
+        <div class="lines">
+          <div class="line">
+            <span><span class="ru">Себестоимость Ичэн (в основном товар)</span><span class="cn">易橙主营成本（主要是货款）</span></span>
+            <span class="line-val">$1 460 164<br><small>¥9 783 101</small></span>
           </div>
-          
-        </div>
-        
-      </div>
-    </div>
-    
-    
-    <div class="section">
-      <div class="section-header">
-        <h2>
-          <span class="lang-ru">Расходы Ичэн (накопленно)</span>
-          <span class="lang-cn">易橙支出（累计）</span>
-        </h2>
-        <div class="total">
-          $1,613,656.44
-          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
-            / ¥10,811,498.16
-          </span>
-        </div>
-      </div>
-      <div class="section-body">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <span class="lang-ru">Статья</span>
-                <span class="lang-cn">项目</span>
-              </th>
-              <th class="num">USD</th>
-              <th class="num">CNY</th>
-              <th>
-                <span class="lang-ru">Источник</span>
-                <span class="lang-cn">来源</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Себестоимость (5401)</span>
-                <span class="lang-cn">主营业务成本</span>
-                
-              </td>
-              <td class="num">$1,460,164.36</td>
-              <td class="num">¥9,783,101.22</td>
-              <td class="source">ОСВ Ичэн</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Налоги (5403)</span>
-                <span class="lang-cn">税金及附加</span>
-                
-              </td>
-              <td class="num">$179.43</td>
-              <td class="num">¥1,202.17</td>
-              <td class="source">ОСВ Ичэн</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Коммерческие (5601)</span>
-                <span class="lang-cn">销售费用</span>
-                
-              </td>
-              <td class="num">$576.16</td>
-              <td class="num">¥3,860.30</td>
-              <td class="source">ОСВ Ичэн</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Управленческие (5602)</span>
-                <span class="lang-cn">管理费用</span>
-                
-              </td>
-              <td class="num">$153,103.47</td>
-              <td class="num">¥1,025,793.28</td>
-              <td class="source">ОСВ Ичэн</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Финансовые (5603)</span>
-                <span class="lang-cn">财务费用</span>
-                
-              </td>
-              <td class="num">$-366.99</td>
-              <td class="num">¥-2,458.81</td>
-              <td class="source">ОСВ Ичэн</td>
-            </tr>
-            
-          </tbody>
-        </table>
-        
-      </div>
-    </div>
-    
-    
-    <div class="section">
-      <div class="section-header">
-        <h2>
-          <span class="lang-ru">Расходы Амма (накопленно)</span>
-          <span class="lang-cn">阿妈支出（累计）</span>
-        </h2>
-        <div class="total">
-          $641,185.73
-          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
-            / ¥4,295,944.37
-          </span>
-        </div>
-      </div>
-      <div class="section-body">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <span class="lang-ru">Статья</span>
-                <span class="lang-cn">项目</span>
-              </th>
-              <th class="num">USD</th>
-              <th class="num">CNY</th>
-              <th>
-                <span class="lang-ru">Источник</span>
-                <span class="lang-cn">来源</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Себестоимость (5401)</span>
-                <span class="lang-cn">主营业务成本</span>
-                
-              </td>
-              <td class="num">$387,996.46</td>
-              <td class="num">¥2,599,576.26</td>
-              <td class="source">ОСВ Амма</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Коммерческие (5601)</span>
-                <span class="lang-cn">销售费用</span>
-                
-              </td>
-              <td class="num">$119,452.01</td>
-              <td class="num">¥800,328.50</td>
-              <td class="source">ОСВ Амма</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Управленческие (5602)</span>
-                <span class="lang-cn">管理费用</span>
-                
-              </td>
-              <td class="num">$133,297.23</td>
-              <td class="num">¥893,091.42</td>
-              <td class="source">ОСВ Амма</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Финансовые (5603)</span>
-                <span class="lang-cn">财务费用</span>
-                
-              </td>
-              <td class="num">$440.03</td>
-              <td class="num">¥2,948.19</td>
-              <td class="source">ОСВ Амма</td>
-            </tr>
-            
-          </tbody>
-        </table>
-        
-      </div>
-    </div>
-    
-    
-    <div class="section">
-      <div class="section-header">
-        <h2>
-          <span class="lang-ru">Неденежные активы на конец периода</span>
-          <span class="lang-cn">非现金资产（期末）</span>
-        </h2>
-        <div class="total">
-          $666,894.98
-          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
-            / ¥4,468,196.34
-          </span>
-        </div>
-      </div>
-      <div class="section-body">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <span class="lang-ru">Статья</span>
-                <span class="lang-cn">项目</span>
-              </th>
-              <th class="num">USD</th>
-              <th class="num">CNY</th>
-              <th>
-                <span class="lang-ru">Источник</span>
-                <span class="lang-cn">来源</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Дебиторская задолженность (Амма + Ичэн + векселя)</span>
-                <span class="lang-cn">应收账款（含票据）</span>
-                
-                <div class="detail">
-                  <span class="lang-ru">Амма 1,276,543.36 + Ичэн 1,318,780.09 + векселя 85,440.00</span>
-                  <span class="lang-cn"></span>
-                </div>
-                
-              </td>
-              <td class="num">$400,113.95</td>
-              <td class="num">¥2,680,763.45</td>
-              <td class="source">ОСВ Амма + ОСВ Ичэн</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Авансы выданные поставщикам</span>
-                <span class="lang-cn">预付账款</span>
-                
-              </td>
-              <td class="num">$79,543.19</td>
-              <td class="num">¥532,939.36</td>
-              <td class="source">ОСВ</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Прочая дебиторка</span>
-                <span class="lang-cn">其他应收款</span>
-                
-              </td>
-              <td class="num">$32,857.24</td>
-              <td class="num">¥220,143.53</td>
-              <td class="source">ОСВ</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Основные средства (оборудование Амма)</span>
-                <span class="lang-cn">固定资产（阿妈设备）</span>
-                
-              </td>
-              <td class="num">$154,380.60</td>
-              <td class="num">¥1,034,350.00</td>
-              <td class="source">ОСВ Амма / Баланс</td>
-            </tr>
-            
-          </tbody>
-        </table>
-        
-        <div class="note">
-          <span class="lang-ru">Эти активы ещё не вернулись в виде денег на счета</span>
-          <span class="lang-cn">这些资产尚未以现金形式回到账户</span>
-          
-          <div class="docs">
-            
-            <span class="doc-tag">📄 科目余额表 Амма</span>
-            
-            <span class="doc-tag">📄 科目余额表 Ичэн</span>
-            
-            <span class="doc-tag">📄 资产负债表</span>
-            
+          <div class="line">
+            <span><span class="ru">Себестоимость Амма (товар + прочее)</span><span class="cn">阿妈主营成本（货款+杂费）</span></span>
+            <span class="line-val">$388 000<br><small>¥2 599 576</small></span>
           </div>
-          
-        </div>
-        
-      </div>
-    </div>
-    
-    
-    <div class="section">
-      <div class="section-header">
-        <h2>
-          <span class="lang-ru">Деньги на счетах (по учёту)</span>
-          <span class="lang-cn">账面银行存款</span>
-        </h2>
-        <div class="total">
-          $158,324.55
-          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
-            / ¥1,060,774.50
-          </span>
         </div>
       </div>
-      <div class="section-body">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <span class="lang-ru">Статья</span>
-                <span class="lang-cn">项目</span>
-              </th>
-              <th class="num">USD</th>
-              <th class="num">CNY</th>
-              <th>
-                <span class="lang-ru">Источник</span>
-                <span class="lang-cn">来源</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Амма — расчётные счета</span>
-                <span class="lang-cn">阿妈银行存款</span>
-                
-              </td>
-              <td class="num">$134,169.94</td>
-              <td class="num">¥898,938.59</td>
-              <td class="source">ОСВ Амма 1002</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Амма — касса</span>
-                <span class="lang-cn">阿妈库存现金</span>
-                
-              </td>
-              <td class="num">$235.52</td>
-              <td class="num">¥1,578.00</td>
-              <td class="source">ОСВ Амма 1001</td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">Ичэн — банк</span>
-                <span class="lang-cn">易橙银行存款</span>
-                
-              </td>
-              <td class="num">$23,919.09</td>
-              <td class="num">¥160,257.91</td>
-              <td class="source">ОСВ Ичэн</td>
-            </tr>
-            
-          </tbody>
-        </table>
-        
-      </div>
-    </div>
-    
-    
-    <div class="section">
-      <div class="section-header">
-        <h2>
-          <span class="lang-ru">Итоговая сверка</span>
-          <span class="lang-cn">综合对账结果</span>
-        </h2>
-        <div class="total">
-          $0.00
-          <span style="color:var(--text-muted);font-weight:400;font-size:0.85rem">
-            / ¥0.00
-          </span>
-        </div>
-      </div>
-      <div class="section-body">
-        <table>
-          <thead>
-            <tr>
-              <th>
-                <span class="lang-ru">Статья</span>
-                <span class="lang-cn">项目</span>
-              </th>
-              <th class="num">USD</th>
-              <th class="num">CNY</th>
-              <th>
-                <span class="lang-ru">Источник</span>
-                <span class="lang-cn">来源</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            
-            <tr class="highlight ">
-              <td>
-                <span class="lang-ru">① Отправлено в Китай (всего)</span>
-                <span class="lang-cn">① 汇入中国合计</span>
-                
-              </td>
-              <td class="num">$3,007,188.46</td>
-              <td class="num">¥20,148,162.66</td>
-              <td class="source"></td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">② Все расходы (Амма + Ичэн)</span>
-                <span class="lang-cn">② 全部支出（阿妈+易橙）</span>
-                
-              </td>
-              <td class="num">$2,254,842.17</td>
-              <td class="num">¥15,107,442.53</td>
-              <td class="source"></td>
-            </tr>
-            
-            <tr class=" ">
-              <td>
-                <span class="lang-ru">③ Неденежные активы</span>
-                <span class="lang-cn">③ 非现金资产</span>
-                
-              </td>
-              <td class="num">$666,894.98</td>
-              <td class="num">¥4,468,196.34</td>
-              <td class="source"></td>
-            </tr>
-            
-            <tr class="highlight ">
-              <td>
-                <span class="lang-ru">④ Деньги на счетах (факт по книгам)</span>
-                <span class="lang-cn">④ 账面银行存款</span>
-                
-              </td>
-              <td class="num">$158,324.55</td>
-              <td class="num">¥1,060,774.50</td>
-              <td class="source"></td>
-            </tr>
-            
-            <tr class=" warning">
-              <td>
-                <span class="lang-ru">Авансы клиентов Амма (ещё не отгружено)</span>
-                <span class="lang-cn">阿妈预收账款（未发货）</span>
-                
-                <div class="detail">
-                  <span class="lang-ru">Это деньги покупателей, а не учредителей. В учёте проходят как 预收账款.</span>
-                  <span class="lang-cn">这是客户的钱，不是股东出资。在账上记为预收账款。</span>
-                </div>
-                
-              </td>
-              <td class="num">$495,111.29</td>
-              <td class="num">¥3,317,245.61</td>
-              <td class="source"></td>
-            </tr>
-            
-          </tbody>
-        </table>
-        
-        <div class="note">
-          <span class="lang-ru">Важно: большая часть поступлений на счета Амма в октябре — это авансы покупателей (预收账款), а не взносы учредителей. Поэтому сверка «взносы − расходы» требует осторожной интерпретации.</span>
-          <span class="lang-cn">重要：阿妈10月银行入账大部分是客户预收款（预收账款），不是股东出资。因此「出资−支出」的对账需要谨慎理解。</span>
-          
-          <div class="docs">
-            
-            <span class="doc-tag">📄 Сверка</span>
-            
-            <span class="doc-tag">📄 ОСВ Амма</span>
-            
-            <span class="doc-tag">📄 ОСВ Ичэн</span>
-            
-            <span class="doc-tag">📄 Взносы</span>
-            
-          </div>
-          
-        </div>
-        
-      </div>
-    </div>
-    
 
-    <div class="footer">
-      Finance Sync · Prototype · 
-      <span class="lang-ru">Данные из ОСВ и балансов на 31.10.2026</span>
-      <span class="lang-cn">数据来自2026年10月31日科目余额表与资产负债表</span>
+      <div class="card">
+        <div class="card-title">
+          <span><span class="ru">2. Логистика и склад</span><span class="cn">2. 物流与仓库</span></span>
+          <span class="sum">~$120 000+</span>
+        </div>
+        <div class="lines">
+          <div class="line">
+            <span><span class="ru">Аренда склада (Амма)</span><span class="cn">仓库租金（阿妈）</span></span>
+            <span class="line-val">$38 257<br><small>¥256 319</small></span>
+          </div>
+          <div class="line">
+            <span><span class="ru">Расходы склада</span><span class="cn">仓库支出</span></span>
+            <span class="line-val">$25 945<br><small>¥173 830</small></span>
+          </div>
+          <div class="line">
+            <span><span class="ru">Зарубежный фрахт (в дебиторке)</span><span class="cn">国外运费（在应收款）</span></span>
+            <span class="line-val">$143 296<br><small>¥960 080</small></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span><span class="ru">3. Выставки</span><span class="cn">3. 展会</span></span>
+          <span class="sum">~$51 500</span>
+        </div>
+        <div class="lines">
+          <div class="line">
+            <span><span class="ru">Гуанчжоу</span><span class="cn">广州展会</span></span>
+            <span class="line-val">$25 293<br><small>¥169 463</small></span>
+          </div>
+          <div class="line">
+            <span><span class="ru">Куньмин</span><span class="cn">昆明展会</span></span>
+            <span class="line-val">$26 241<br><small>¥175 817</small></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span><span class="ru">4. Управление, офис, люди</span><span class="cn">4. 管理、办公室、人员</span></span>
+          <span class="sum">~$286 400</span>
+        </div>
+        <div class="lines">
+          <div class="line">
+            <span><span class="ru">Управленческие Амма</span><span class="cn">阿妈管理费用</span></span>
+            <span class="line-val">$133 297<br><small>¥893 091</small></span>
+          </div>
+          <div class="line">
+            <span><span class="ru">Управленческие Ичэн</span><span class="cn">易橙管理费用</span></span>
+            <span class="line-val">$153 103<br><small>¥1 025 793</small></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span><span class="ru">5. Осталось «в деле» (не на счету)</span><span class="cn">5. 还在业务里的钱</span></span>
+          <span class="sum">$666 895</span>
+        </div>
+        <div class="lines">
+          <div class="line">
+            <span><span class="ru">Дебиторка (нам должны)</span><span class="cn">应收账款</span></span>
+            <span class="line-val">$400 114<br><small>¥2 680 763</small></span>
+          </div>
+          <div class="line">
+            <span><span class="ru">Авансы поставщикам</span><span class="cn">预付账款</span></span>
+            <span class="line-val">$79 543<br><small>¥532 939</small></span>
+          </div>
+          <div class="line">
+            <span><span class="ru">Оборудование</span><span class="cn">固定资产</span></span>
+            <span class="line-val">$154 381<br><small>¥1 034 350</small></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <strong><span class="ru">Важно:</span><span class="cn">重要：</span></strong>
+        <span class="ru">На счетах Амма ~$495 000 авансов клиентов (товар ещё не отгружен). Это не деньги учредителей.</span>
+        <span class="cn">阿妈账户上约 $495,000 客户预收款（货未发）。这不是股东的钱。</span>
+      </div>
+
+      <div class="footer">
+        <span class="ru">Данные на 31.10.2026 · для руководства</span>
+        <span class="cn">数据截至2026-10-31 · 给管理层</span>
+      </div>
+    </div>
+
+    <!-- ========== SHIPMENT TAB ========== -->
+    <div id="panel-shipment" class="panel">
+      <h1>
+        <span class="ru">Карточка рейса (1 машина)</span>
+        <span class="cn">单车成本表（1车）</span>
+      </h1>
+      <div class="sub">
+        <span class="ru">Заполняется на каждую машину</span>
+        <span class="cn">每车填一张</span>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="ru">Основные данные</span><span class="cn">基本信息</span></div>
+        <div class="grid">
+          <div class="field">
+            <div class="label"><span class="ru">№ рейса</span><span class="cn">车次编号</span></div>
+            <input id="trip_no" placeholder="TR-2026-001" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Дата отгрузки</span><span class="cn">发货日期</span></div>
+            <input id="ship_date" type="date" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Откуда</span><span class="cn">起运地</span></div>
+            <input id="from" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Куда</span><span class="cn">目的地</span></div>
+            <input id="to" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Перевозчик / машина</span><span class="cn">承运人 / 车牌</span></div>
+            <input id="carrier" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Клиент</span><span class="cn">客户</span></div>
+            <input id="client" />
+          </div>
+          <div class="field full">
+            <div class="label"><span class="ru">Товар</span><span class="cn">货物</span></div>
+            <input id="goods" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="ru">Декларация</span><span class="cn">报关</span></div>
+        <div class="grid">
+          <div class="field">
+            <div class="label"><span class="ru">№ декларации</span><span class="cn">报关单号</span></div>
+            <input id="decl_no" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Дата</span><span class="cn">日期</span></div>
+            <input id="decl_date" type="date" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Заявлено CNY</span><span class="cn">申报货值 CNY</span></div>
+            <input id="decl_value_cny" type="number" step="0.01" oninput="calc()" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Заявлено USD</span><span class="cn">申报货值 USD</span></div>
+            <input id="decl_value_usd" type="number" step="0.01" oninput="calc()" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Вес / объём</span><span class="cn">重量 / 体积</span></div>
+            <input id="weight" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Мест</span><span class="cn">件数</span></div>
+            <input id="packages" type="number" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="ru">Расходы по рейсу</span><span class="cn">本车费用</span></div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Товар (закупка)</span><span class="cn">货款</span></span>
+          <input id="c_goods" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_goods_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Фрахт / рейс</span><span class="cn">运费</span></span>
+          <input id="c_freight" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_freight_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Таможня (пошлина, НДС)</span><span class="cn">关税/增值税</span></span>
+          <input id="c_customs" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_customs_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Брокер / оформление</span><span class="cn">报关代理</span></span>
+          <input id="c_broker" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_broker_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Фумигация / фито</span><span class="cn">熏蒸/植检</span></span>
+          <input id="c_fumigation" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_fumigation_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Упаковка / погрузка</span><span class="cn">打包/装车</span></span>
+          <input id="c_pack" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_pack_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Склад</span><span class="cn">仓库</span></span>
+          <input id="c_warehouse" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_warehouse_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Комиссия банка / перевод</span><span class="cn">汇款手续费</span></span>
+          <input id="c_bank" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_bank_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD" selected>USD</option></select>
+        </div>
+        <div class="row-cost">
+          <span class="name"><span class="ru">Прочее</span><span class="cn">其他</span></span>
+          <input id="c_other" type="number" step="0.01" oninput="calc()" />
+          <select class="cur" id="c_other_cur" onchange="calc()"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="ru">Курс и итог</span><span class="cn">汇率与合计</span></div>
+        <div class="grid">
+          <div class="field">
+            <div class="label"><span class="ru">Курс 1 USD = ? CNY</span><span class="cn">汇率</span></div>
+            <input id="rate" type="number" step="0.01" value="6.7" oninput="calc()" />
+          </div>
+          <div class="field">
+            <div class="label"><span class="ru">Итог в</span><span class="cn">汇总币种</span></div>
+            <select id="total_cur" onchange="calc()">
+              <option value="USD">USD</option>
+              <option value="CNY">CNY</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="total-bar">
+        <span><span class="ru">Итого по рейсу</span><span class="cn">本车合计</span></span>
+        <span id="total_display">$ 0.00</span>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><span class="ru">Статус / комментарий</span><span class="cn">状态 / 备注</span></div>
+        <div class="field full" style="border:none">
+          <div class="label"><span class="ru">Оплата</span><span class="cn">付款</span></div>
+          <select id="pay_status">
+            <option value="pending">не оплачен / 未付</option>
+            <option value="partial">частично / 部分</option>
+            <option value="paid">оплачен / 已付</option>
+          </select>
+        </div>
+        <div class="field full" style="border:none">
+          <div class="label"><span class="ru">Комментарий</span><span class="cn">备注</span></div>
+          <textarea id="notes"></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="button" onclick="saveLocal()">
+          <span class="ru">Сохранить</span><span class="cn">保存</span>
+        </button>
+        <button class="btn btn-secondary" type="button" onclick="loadLocal()">
+          <span class="ru">Загрузить</span><span class="cn">读取</span>
+        </button>
+        <button class="btn btn-print" type="button" onclick="window.print()">
+          <span class="ru">Печать</span><span class="cn">打印</span>
+        </button>
+        <button class="btn btn-secondary" type="button" onclick="clearForm()">
+          <span class="ru">Очистить</span><span class="cn">清空</span>
+        </button>
+      </div>
+
+      <div class="hint">
+        <span class="ru">Данные пока в браузере. Потом подключим общее хранилище для обеих сторон.</span>
+        <span class="cn">数据暂存在浏览器。下一步接共同存储，双方都能看。</span>
+      </div>
     </div>
   </div>
 
   <script>
+    function showTab(name) {
+      document.getElementById('panel-summary').classList.toggle('active', name === 'summary');
+      document.getElementById('panel-shipment').classList.toggle('active', name === 'shipment');
+      document.getElementById('tab-summary').classList.toggle('active', name === 'summary');
+      document.getElementById('tab-shipment').classList.toggle('active', name === 'shipment');
+      try { localStorage.setItem('fs-tab', name); } catch(e) {}
+    }
+
     function setLang(lang) {
       if (lang === 'cn') {
-        document.body.classList.add('lang-cn');
-        document.getElementById('btn-cn') && document.getElementById('btn-cn').classList.add('active');
-        document.getElementById('btn-ru') && document.getElementById('btn-ru').classList.remove('active');
+        document.body.classList.add('show-cn');
+        document.getElementById('b-cn').classList.add('active');
+        document.getElementById('b-ru').classList.remove('active');
       } else {
-        document.body.classList.remove('lang-cn');
-        document.getElementById('btn-ru') && document.getElementById('btn-ru').classList.add('active');
-        document.getElementById('btn-cn') && document.getElementById('btn-cn').classList.remove('active');
+        document.body.classList.remove('show-cn');
+        document.getElementById('b-ru').classList.add('active');
+        document.getElementById('b-cn').classList.remove('active');
         lang = 'ru';
       }
-      try { localStorage.setItem('fs-lang', lang); } catch (e) {}
+      try { localStorage.setItem('fs-lang', lang); } catch(e) {}
     }
+
+    function num(id) {
+      var v = parseFloat(document.getElementById(id).value);
+      return isNaN(v) ? 0 : v;
+    }
+    function toUSD(a, cur, rate) { return !a ? 0 : (cur === 'USD' ? a : a / rate); }
+    function toCNY(a, cur, rate) { return !a ? 0 : (cur === 'CNY' ? a : a * rate); }
+
+    function calc() {
+      var rate = num('rate') || 6.7;
+      var keys = ['c_goods','c_freight','c_customs','c_broker','c_fumigation','c_pack','c_warehouse','c_bank','c_other'];
+      var totalUSD = 0, totalCNY = 0;
+      keys.forEach(function(k) {
+        var amount = num(k);
+        var cur = document.getElementById(k + '_cur').value;
+        totalUSD += toUSD(amount, cur, rate);
+        totalCNY += toCNY(amount, cur, rate);
+      });
+      var showCur = document.getElementById('total_cur').value;
+      var el = document.getElementById('total_display');
+      if (showCur === 'USD') {
+        el.textContent = '$ ' + totalUSD.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      } else {
+        el.textContent = '¥ ' + totalCNY.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      }
+    }
+
+    var FIELDS = ['trip_no','ship_date','from','to','carrier','client','goods','decl_no','decl_date','decl_value_cny','decl_value_usd','weight','packages','c_goods','c_goods_cur','c_freight','c_freight_cur','c_customs','c_customs_cur','c_broker','c_broker_cur','c_fumigation','c_fumigation_cur','c_pack','c_pack_cur','c_warehouse','c_warehouse_cur','c_bank','c_bank_cur','c_other','c_other_cur','rate','total_cur','pay_status','notes'];
+
+    function saveLocal() {
+      var data = {};
+      FIELDS.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) data[id] = el.value;
+      });
+      try {
+        localStorage.setItem('fs_shipment_draft', JSON.stringify(data));
+        alert(document.body.classList.contains('show-cn') ? '已保存' : 'Сохранено');
+      } catch(e) { alert(e.message); }
+    }
+    function loadLocal() {
+      try {
+        var raw = localStorage.getItem('fs_shipment_draft');
+        if (!raw) { alert(document.body.classList.contains('show-cn') ? '没有数据' : 'Нет данных'); return; }
+        var data = JSON.parse(raw);
+        FIELDS.forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el && data[id] !== undefined) el.value = data[id];
+        });
+        calc();
+      } catch(e) { alert(e.message); }
+    }
+    function clearForm() {
+      if (!confirm(document.body.classList.contains('show-cn') ? '确定清空？' : 'Очистить?')) return;
+      FIELDS.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (el.tagName === 'SELECT') {
+          if (id === 'c_bank_cur') el.value = 'USD';
+          else if (id === 'total_cur') el.value = 'USD';
+          else if (id.endsWith('_cur')) el.value = 'CNY';
+          else el.selectedIndex = 0;
+        } else if (id === 'rate') el.value = '6.7';
+        else el.value = '';
+      });
+      calc();
+    }
+
+    // init
     try {
-      var saved = localStorage.getItem('fs-lang');
-      if (saved === 'cn') setLang('cn');
+      if (localStorage.getItem('fs-lang') === 'cn') setLang('cn');
       else setLang('ru');
-    } catch (e) { setLang('ru'); }
+      var tab = localStorage.getItem('fs-tab');
+      if (tab === 'shipment') showTab('shipment');
+    } catch(e) { setLang('ru'); }
+    calc();
   </script>
 </body>
 </html>
